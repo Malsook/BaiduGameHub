@@ -347,6 +347,19 @@
   });
 
   function logoutAndLock() {
+    if (screenHome.dataset.phoneLobby) {
+      fetch('/__logout__', { method: 'POST' }).then(function (res) {
+        if (!res.ok) throw Error();
+        closeModal();
+        lockForm.classList.add('is-hidden');
+        document.querySelector('.lock-sub').textContent = '已退出游戏大厅';
+        document.querySelector('.lock-footnote').textContent = '请重新扫描电脑上的二维码进入大厅。';
+        showScreen('lock');
+      }).catch(function () {
+        document.querySelector('#modal-lock-confirm .confirm-text').textContent = '退出失败，请检查网络后重试。';
+      });
+      return;
+    }
     closeModal();
     clearAuthCookie();
     lsDel(TOKEN_LS_KEY);
@@ -393,6 +406,13 @@
 
   /* ==================== SWITCH HOME RAIL ==================== */
   function enterSwitchHome(manifest) {
+    // LAN guests use normal browser navigation and the phone's actual viewport.
+    if (manifest && manifest.phoneLobby) {
+      screenHome.dataset.phoneLobby = 'true';
+      document.querySelector('.sw-profile-name').textContent = '手机试玩';
+      document.querySelector('#modal-lock-confirm .confirm-text').textContent = '退出后需重新扫描电脑上的二维码进入大厅。';
+      document.getElementById('btn-confirm-lock').textContent = '退出大厅';
+    }
     var rawGames = Array.isArray(manifest && manifest.games) ? manifest.games : [];
     games = sortGamesByRecent(rawGames);
     totalSlots = Math.max(MIN_TOTAL_SLOTS, games.length + 2);

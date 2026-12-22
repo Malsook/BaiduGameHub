@@ -96,7 +96,7 @@ figcaption span{font:500 13px/20px "Segoe UI",sans-serif;font-variant-numeric:ta
 @media(max-width:1220px){#hint{display:none}}
 @media(max-width:554px){#estimate{height:22px;font-size:11px;padding:0 2px}.status svg{display:none}}
 @media(max-width:355px){#safe svg{display:none}.status #sizeText,#estimate{font-size:10px}}
-@media(max-width:1340px){.tools,.toolbar section{gap:6px}.tool{padding-inline:9px}.tools .optional{display:none}.quick-sizes{margin-left:4px;padding-left:10px}.preset{padding-inline:6px;font-size:12px}}
+@media(max-width:1439px){.tools,.toolbar section{gap:6px}.tool{padding-inline:9px}.tools .optional{display:none}.quick-sizes{margin-left:4px;padding-left:10px}.preset{padding-inline:6px;font-size:12px}}
 @media(max-width:660px){
   .quick-sizes{display:none}
   .size-picker,.onlyMobile{flex:1}
@@ -105,8 +105,9 @@ figcaption span{font:500 13px/20px "Segoe UI",sans-serif;font-variant-numeric:ta
   #rotate{padding-inline:13px}
 }
 @media(min-width:1121px) and (max-width:1210px){#compare span{display:none}}
+@media(min-width:1121px) and (max-width:1279px){.quick-sizes>span{display:none}}
 @media(min-width:661px) and (max-width:1120px) and (max-height:570px){
-  .toolbar{display:flex}.quick-sizes,#compare span{display:none}.onlyMobile select{max-width:110px}
+  .toolbar{display:flex}.quick-sizes,#compare span{display:none}.onlyMobile select{max-width:110px;min-width:0}
 }
 @media(max-width:620px){.tools{gap:5px}.onlyMobile{gap:5px!important}.onlyMobile select{width:clamp(68px,24vw,128px)}.toolbar{gap:6px;padding:8px}.tool{padding-inline:7px;gap:4px}.tool svg{width:16px}#safe{max-width:100px;font-size:12px;padding-inline:3px}#compare span{display:none}.onlyMobile .tool.sq,.tools .tool{min-width:32px;padding-inline:7px}.tools .tool.sq{padding-inline:7px}.status{gap:6px}}
 @media(max-width:370px){.toolbar{padding-inline:4px}.tools,.onlyMobile{gap:3px!important}#safe{max-width:79px}.tool{font-size:11px}}
@@ -130,3 +131,10 @@ figcaption span{font:500 13px/20px "Segoe UI",sans-serif;font-variant-numeric:ta
 :host(.compact) figcaption{height:30px;padding:0 12px}
 #canvas.tight figcaption{display:none}
 #canvas.flush .display{border-radius:0;box-shadow:none}
+#phone{color:var(--paper);background:var(--blue);border-color:transparent}
+#phone:hover{filter:brightness(.92)}
+@media(max-width:620px),(min-width:661px) and (max-height:570px) and (max-width:820px){
+  #phone span{display:none}
+  #phone{padding-inline:7px}
+}
+@media(max-width:470px){#safe svg{display:none}}

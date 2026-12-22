@@ -101,6 +101,12 @@
           </button>
 
           <div class="sw-status-right">
+            <button id="btn-phone" type="button" hidden aria-haspopup="dialog" aria-controls="phoneDialog" aria-label="手机试玩" title="扫码进入游戏大厅">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3v4m7-7v3m-3 4h3"/>
+              </svg>
+              <span>手机试玩</span>
+            </button>
             <span id="sw-clock" class="sw-clock">10:00</span>
             <svg class="sw-status-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
@@ -239,6 +245,24 @@
       <!-- Launch Transition Flash Curtain -->
       <div id="launch-curtain" class="launch-curtain is-hidden" aria-hidden="true"></div>
     </div>
+
+    <dialog id="phoneDialog" aria-labelledby="phoneTitle" aria-describedby="phoneHint">
+      <div class="phone-panel">
+        <button type="button" id="phoneClose" class="sw-modal-x-inline" aria-label="关闭二维码" autofocus>✕</button>
+        <h2 id="phoneTitle">扫码进入游戏大厅</h2>
+        <p id="phoneSummary">一次扫码，畅玩全部游戏</p>
+        <div class="phone-code">
+          <img id="phoneQr" alt="游戏大厅二维码" hidden />
+          <span id="phoneMessage" role="status"></span>
+        </div>
+        <div class="phone-actions">
+          <span id="phoneExpiry"></span>
+          <button type="button" id="phoneRefresh">刷新二维码</button>
+        </div>
+        <p id="phoneHint">手机和电脑连入同一局域网，用手机相机扫码选游戏。试玩期间请保持电脑展厅运行。</p>
+        <label class="phone-network" hidden>电脑地址<select id="phoneAddress"></select></label>
+      </div>
+    </dialog>
 
     <script defer src="./app.js"></script>
   </body>

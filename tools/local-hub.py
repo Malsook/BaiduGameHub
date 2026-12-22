@@ -1,4 +1,4 @@
-"""Serve the Switch gallery on loopback only. Requires Python 3.10+."""
+"""Loopback gallery with an optional, temporary LAN game lobby. Python 3.10+."""
 import argparse
 import hashlib
 import hmac
@@ -84,7 +84,21 @@ def valid_hub_cookie(header):
         return False
 
 
-class Gallery(http.server.BaseHTTPRequestHandler):
+def phone_manifest():
+    """Only published games are available to the phone, including after a re-deploy."""
+    data = json.loads((SITE / "games.json").read_text("utf-8-sig"))
+    games = []
+    for game in data["games"]:
+        gid = game.get("id", "")
+        if (isinstance(gid, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", gid)
+                and game.get("entry") == f"./games/{gid}/index.html"):
+            games.append(game)
+    return {"phoneLobby": True, "games": games}
+
+
+class SiteHandler(http.server.BaseHTTPRequestHandler):
+    timeout = 15
+
     def log_message(self, *args):
         pass
 
@@ -92,7 +106,7 @@ class Gallery(http.server.BaseHTTPRequestHandler):
         self.do_GET(False)
 
     def do_GET(self, send_body=True):
-        if self.headers.get("Host") != f"{HOST}:{self.server.server_port}":
+        if self.headers.get("Host") != f"{self.server.server_address[0]}:{self.server.server_port}":
             return self.send_error(403)
         try:
             name = unquote(urlsplit(self.path).path, errors="strict")
@@ -102,29 +116,17 @@ class Gallery(http.server.BaseHTTPRequestHandler):
                 self.send_response(204)
                 self.end_headers()
                 return
-            if name == "/__local_hub__":
-                return self.respond(MARKER, "text/plain", send_body)
             parts = name[1:].split("/")
             if (not name.startswith("/") or any(c in name for c in "\\:\0") or
                     any(not p or p.startswith(".") or p.endswith((" ", ".")) for p in parts)):
                 return self.send_error(404)
-            if name not in ("/app.js", "/app.css", "/index.html", "/games.json") and not name.startswith("/games/"):
-                return self.send_error(404)
-            if name == "/games.json" or name.startswith("/games/"):
-                if not valid_hub_cookie(self.headers.get("Cookie", "")):
-                    is_list = name == "/games.json"
-                    self.send_response(401 if is_list else 302)
-                    if not is_list:
-                        self.send_header("Location", "/")
-                    self.send_header("Cache-Control", "no-store")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
+            if not self.authorize(name, parts, send_body):
+                return
             path = SITE.joinpath(*parts)
             if path.resolve() != path or not path.is_file():
                 return self.send_error(404)
             if name == "/games.json":
-                return self.respond(local_manifest(), "application/json; charset=utf-8", send_body)
+                return self.respond(self.manifest(), "application/json; charset=utf-8", send_body)
             types = {".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript",
                      ".html": "text/html; charset=utf-8", ".css": "text/css", ".data": "application/octet-stream"}
             mime = types.get(path.suffix.lower()) or mimetypes.guess_type(str(path))[0] or "application/octet-stream"
@@ -137,8 +139,8 @@ class Gallery(http.server.BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.send_error(404)
 
-    def headers_for(self, mime, length):
-        self.send_response(200)
+    def headers_for(self, mime, length, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
@@ -147,10 +149,113 @@ class Gallery(http.server.BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
 
-    def respond(self, data, mime, send_body):
-        self.headers_for(mime, len(data))
+    def respond(self, data, mime, send_body, status=200):
+        self.headers_for(mime, len(data), status)
         if send_body:
             self.wfile.write(data)
+
+
+class Gallery(SiteHandler):
+    manifest = staticmethod(local_manifest)
+
+    def authorize(self, name, parts, send_body):
+        if name == "/__local_hub__":
+            return self.respond(MARKER, "text/plain", send_body)
+        if name in ("/app.js", "/app.css", "/index.html"):
+            return True
+        if name != "/games.json" and not name.startswith("/games/"):
+            return self.send_error(404)
+        if valid_hub_cookie(self.headers.get("Cookie", "")):
+            return True
+        self.send_response(401 if name == "/games.json" else 302)
+        if name != "/games.json":
+            self.send_header("Location", "/")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
+
+    def do_POST(self):
+        def reply(status, obj):
+            self.respond(json.dumps(obj).encode(), "application/json; charset=utf-8", True, status)
+
+        if self.path != "/__phone__":
+            return self.send_error(404)
+        host = f"{HOST}:{self.server.server_port}"
+        if self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host:
+            return reply(403, {"error": "请从本机展厅打开手机试玩。"})
+        if not valid_hub_cookie(self.headers.get("Cookie", "")):
+            return reply(401, {"error": "请刷新电脑展厅并重新解锁。"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= 1024:
+                return reply(400, {"error": "请求格式有误。"})
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict) or body.keys() - {"address", "refresh"}:
+                return reply(400, {"error": "请刷新电脑展厅，使用新版大厅二维码。"})
+            address, refresh = body.get("address"), body.get("refresh", False)
+            if not isinstance(address, (str, type(None))) or not isinstance(refresh, bool):
+                return reply(400, {"error": "请求格式有误。"})
+        except (OSError, ValueError):
+            return reply(400, {"error": "请求格式有误。"})
+        try:
+            result = self.server.sharing.issue(address, refresh)
+        except ValueError as error:
+            return reply(400, {"error": str(error)})
+        except OSError:
+            return reply(503, {"error": "无法启动手机试玩，请检查网络和端口 18766 是否被占用。"})
+        reply(200, result)
+
+
+class PhonePlayer(SiteHandler):
+    """A phone may browse the gallery and play published games, never issue invitations."""
+    @staticmethod
+    def manifest():
+        return json.dumps(phone_manifest(), ensure_ascii=False).encode()
+
+    def session(self):
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+        session = cookies.get("hub_play")
+        return session.value if session else None
+
+    def do_POST(self):
+        if self.path != "/__logout__":
+            return self.send_error(404)
+        host = f"{self.server.server_address[0]}:{self.server.server_port}"
+        if self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host:
+            return self.send_error(403)
+        self.server.revoke(self.session())
+        self.send_response(204)
+        self.send_header("Set-Cookie", "hub_play=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def authorize(self, name, parts, send_body):
+        if len(parts) == 2 and parts[0] == "play":
+            cookie = self.server.redeem(parts[1])
+            if cookie:
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header("Set-Cookie", cookie)
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return False
+        elif name in ("/index.html", "/app.js", "/app.css", "/games.json") or (
+                len(parts) >= 3 and parts[0] == "games"):
+            if self.server.allows(self.session()):
+                if parts[0] == "games" and not any(g["id"] == parts[1] for g in phone_manifest()["games"]):
+                    return self.send_error(404)
+                return True
+        else:
+            return self.send_error(404)
+        return self.respond("请在电脑游戏大厅点击「手机试玩」，重新扫码进入大厅。".encode(),
+                            "text/plain; charset=utf-8", send_body, 403)
 
 
 def running():
@@ -161,7 +266,7 @@ def running():
         if r.status == 200 and r.read(128) == MARKER:
             return True
         raise RuntimeError(f"端口 {PORT} 正被其他服务使用。")
-    except (ConnectionRefusedError, TimeoutError):
+    except (ConnectionRefusedError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
         return False
     finally:
         conn.close()
@@ -193,15 +298,27 @@ def main():
         group.add_argument("--" + op, action="store_true")
     args = parser.parse_args()
     if args.serve:
+        from phone_preview import PhoneSharing
+
         with http.server.ThreadingHTTPServer((HOST, PORT), Gallery) as server:
+            server.sharing = PhoneSharing(PhonePlayer)
             STOP.unlink(missing_ok=True)
             server.timeout = .5
-            while not STOP.exists():
-                server.handle_request()
-            STOP.unlink(missing_ok=True)
+            try:
+                while not STOP.exists():
+                    server.handle_request()
+                    server.sharing.cleanup()
+            finally:
+                server.sharing.cleanup(stop_all=True)
+                STOP.unlink(missing_ok=True)
     elif args.stop:
         if running():
             STOP.touch()
+            for _ in range(50):
+                time.sleep(.1)
+                if not STOP.exists() and not running():
+                    return
+            raise RuntimeError("展厅尚未停止，请稍后再试。")
     else:
         ensure()
         print(URL)

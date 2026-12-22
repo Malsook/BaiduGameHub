@@ -3,7 +3,7 @@
     var frame, tile, status, timer, watchdog, pack, wantsLaunch=false, playing=false, state='', percent=0;
     var gameIcon;
     function accepts(g) {
-      return g && g.id==='windbell-riders' && g.entry==='./games/windbell-riders/index.html';
+      return !screenHome.dataset.phoneLobby && g && g.id==='windbell-riders' && g.entry==='./games/windbell-riders/index.html';
     }
     function update() {
       if (!tile || !status || !pack || playing) return;

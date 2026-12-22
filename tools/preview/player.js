@@ -175,6 +175,88 @@
       $('count').textContent=String(games.length);
     }
 
+    // The gallery and the player share one dialog, independent of the selected game.
+    const phoneHome=document.getElementById('btn-phone');
+    const dialog=document.getElementById('phoneDialog');
+    const localPhone=location.hostname==='127.0.0.1' && phoneHome && dialog;
+    const image=document.getElementById('phoneQr'), message=document.getElementById('phoneMessage');
+    const network=document.getElementById('phoneAddress'), refresh=document.getElementById('phoneRefresh');
+    const expiry=document.getElementById('phoneExpiry');
+    let phoneRequest,phoneTimer;
+    function clearPhone(){
+      phoneRequest?.abort();
+      clearInterval(phoneTimer);
+      image.hidden=true;
+      image.removeAttribute('src');
+      expiry.textContent='';
+    }
+    function closePhone(){
+      if(!dialog?.open)return;
+      clearPhone();
+      dialog.close();
+    }
+    async function showPhone(rotate=false){
+      clearPhone();
+      if(!dialog.open){
+        galleryPack.modalOpened();
+        dialog.showModal();
+      }
+      message.textContent='正在生成二维码…';
+      refresh.hidden=true;
+      const controller=phoneRequest=new AbortController();
+      try{
+        const response=await fetch('/__phone__',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({address:network.value||undefined,refresh:rotate}),signal:controller.signal
+        });
+        const data=await response.json().catch(()=>null);
+        if(controller.signal.aborted)return;
+        if(!response.ok || !data?.qr || !(data.expiresIn>0)){
+          network.replaceChildren();
+          network.parentElement.hidden=true;
+          message.textContent=data?.error || '无法生成二维码，请重启本地展厅后再试。';
+          refresh.textContent='重试';
+          return;
+        }
+        network.replaceChildren(...data.addresses.map(ip=>new Option(ip,ip)));
+        network.value=new URL(data.url).hostname;
+        network.parentElement.hidden=network.options.length<2;
+        image.src=data.qr;
+        image.hidden=false;
+        message.textContent='';
+        refresh.textContent='刷新二维码';
+        const expires=Date.now()+data.expiresIn*1000;
+        function tick(){
+          const left=Math.ceil((expires-Date.now())/1000);
+          if(left<=0){
+            clearPhone();
+            message.textContent='二维码已过期，请刷新后重新扫码。';
+            return;
+          }
+          expiry.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 后失效';
+        }
+        phoneTimer=setInterval(tick,1000);
+        tick();
+      }catch(_){
+        if(controller.signal.aborted)return;
+        message.textContent='无法连接本地展厅，请确认电脑已联网且展厅正在运行。';
+        refresh.textContent='重试';
+      }finally{
+        if(controller===phoneRequest)refresh.hidden=false;
+      }
+    }
+
+    if(localPhone){
+      phoneHome.hidden=false;
+      phoneHome.onclick=()=>showPhone();
+      phoneHome.onkeydown=e=>e.stopPropagation();
+      dialog.onkeydown=e=>e.stopPropagation();
+      refresh.onclick=()=>showPhone(true);
+      network.onchange=()=>showPhone();
+      document.getElementById('phoneClose').onclick=dialog.oncancel=closePhone;
+      dialog.onclick=e=>{if(e.target===dialog)closePhone();};
+    }
+
     function setup() {
       if(host)return;
       host=document.createElement('section');
@@ -206,6 +288,10 @@
       };
       $('restart').onclick=()=>switchTo(current,true);
       $('focus').onclick=()=>setFocus(!focused);
+      if(localPhone){
+        $('phone').hidden=false;
+        $('phone').onclick=()=>showPhone();
+      }
       window.addEventListener('resize',layout);
       if (window.ResizeObserver) new ResizeObserver(layout).observe(canvas);
     }
@@ -257,6 +343,8 @@
     }
 
     function open(g,prepared,fromLink) {
+      if(screenHome.dataset.phoneLobby)return false;
+      closePhone();
       setup();
       if(current)return true;
       closeModal();clearTimeout(scrollSyncTimer);
@@ -273,6 +361,7 @@
     }
     function switchTo(g,restart) {
       if(!g || (!restart && g===current))return;
+      closePhone();
       galleryPack.reset();frame.remove();
       if(!restart){
         recordRecentPlay(g.id);
@@ -282,6 +371,7 @@
     }
     function leave() {
       if(!current)return;
+      closePhone();
       galleryPack.reset();frame.remove();frame=current=null;
       host.inert=true;mode=common[0];wide=false;
       $('shot').removeAttribute('src');
@@ -290,7 +380,8 @@
       btnFootLaunch.focus({preventScroll:true});
     }
     function escapePlayer() {
-      if(focused)setFocus(false);
+      if(dialog?.open)closePhone();
+      else if(focused)setFocus(false);
       else back();
     }
     function back() {
