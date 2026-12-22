@@ -1,0 +1,18 @@
+# Local deployment identity and hosted copies are managed outside source control.
+/deploy/hub.config.json
+/deploy/*.local.*
+/site/games/
+/site/games.json
+/site/app.js
+/.local-history/
+/deploy/nginx-game-hub.conf
+*.key
+*.pem
+*.pfx
+*.env
+.env*
+*.zip
+*.tar.gz
+__pycache__/
+node_modules/
+*.log

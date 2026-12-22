@@ -1,0 +1,8 @@
+{
+  "host": "your-server-ip-or-ssh-alias",
+  "user": "root",
+  "port": 22,
+  "sshKey": "",
+  "remoteDir": "/var/www/game-hub",
+  "publicUrl": "http://your-server-ip/"
+}

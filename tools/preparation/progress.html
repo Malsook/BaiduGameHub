@@ -1,0 +1,20 @@
+<style>
+  body.preparing main { visibility:hidden }
+  #pack-screen { position:fixed; inset:0; display:grid; place-content:center; justify-items:center;
+    text-align:center; background:radial-gradient(ellipse at 50% 35%,#264c50,#10282e 70%); color:#fbefd9;
+    z-index:20; padding:18px; font:14px/1.55 system-ui,sans-serif }
+  #pack-screen[hidden], #pack-retry[hidden] { display:none }
+  #pack-screen h2 { font:700 28px/1.5 KaiTi,serif; color:#f8d69a; margin:0 0 20px }
+  #pack-screen progress { width:min(68vw,300px); height:7px; border:none; border-radius:8px;
+    overflow:hidden; background:#365357; accent-color:#f1c77c; margin:10px 0 }
+  #pack-screen progress::-webkit-progress-bar { background:#365357 }
+  #pack-screen progress::-webkit-progress-value { background:#f1c77c }
+  #pack-retry { margin:15px auto 0; font:700 15px system-ui; color:#382707; padding:12px 28px;
+    border-radius:5px; background:#efce8d; touch-action:manipulation }
+</style>
+<aside id="pack-screen" role="status" aria-live="polite">
+  <h2>一骑响三铃</h2>
+  <span id="pack-caption">正在准备游戏</span>
+  <progress id="pack-bar" max="100" value="0" aria-label="游戏准备进度"></progress>
+  <button type="button" id="pack-retry" hidden>重新准备</button>
+</aside>

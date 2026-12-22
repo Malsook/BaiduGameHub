@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Switch H5 游戏展厅</title>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <div id="app" class="sw-root">
+      <!-- ==================== 1. AUTH CHECKING SPLASH ==================== -->
+      <section id="screen-boot" class="sw-boot" aria-label="正在验证登录状态">
+        <div class="boot-joycon-mark" aria-hidden="true">
+          <span class="jc jc-left"></span>
+          <span class="jc jc-right"></span>
+        </div>
+        <p class="boot-text">正在连接展厅...</p>
+      </section>
+
+      <!-- ==================== 2. SWITCH KEY LOCK SCREEN ==================== -->
+      <section id="screen-lock" class="sw-lock is-hidden" aria-label="展厅密钥验证">
+        <div class="lock-joycon-bar" aria-hidden="true">
+          <span class="jc-bar-blue"></span>
+          <span class="jc-bar-red"></span>
+        </div>
+
+        <main class="lock-card">
+          <div class="lock-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <rect x="6" y="10" width="20" height="44" rx="10" fill="#0AB9E6" />
+              <circle cx="16" cy="24" r="4.2" fill="#242529" />
+              <rect x="38" y="10" width="20" height="44" rx="10" fill="#FF3C28" />
+              <circle cx="48" cy="36" r="4.2" fill="#242529" />
+              <rect x="29" y="14" width="6" height="36" rx="3" fill="rgba(255,255,255,0.22)" />
+            </svg>
+          </div>
+
+          <h1 class="lock-title">H5 参赛游戏展厅</h1>
+          <p class="lock-sub">请输入访问密钥解锁 · 本设备验证一次后自动登录</p>
+
+          <form id="lock-form" class="lock-form" autocomplete="off">
+            <div id="key-field-wrap" class="key-field-wrap">
+              <input
+                id="key-input"
+                type="password"
+                class="key-input"
+                placeholder="请输入访问密钥"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                aria-label="展厅访问密钥"
+                required
+              />
+              <button
+                id="btn-toggle-eye"
+                type="button"
+                class="key-eye-btn"
+                aria-label="显示或隐藏密钥"
+                title="显示/隐藏"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M12 5C6.5 5 2.1 8.4 1 12c1.1 3.6 5.5 7 11 7s9.9-3.4 11-7c-1.1-3.6-5.5-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-6.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <p id="lock-error" class="lock-error" role="alert" aria-live="polite"></p>
+
+            <button id="btn-unlock" type="submit" class="sw-btn-primary lock-submit">
+              <span class="btn-a-badge" aria-hidden="true">A</span>
+              <span id="btn-unlock-label">解锁进入展厅</span>
+            </button>
+          </form>
+
+          <p class="lock-footnote">服务端密钥校验 · 验证通过自动持久记忆</p>
+        </main>
+      </section>
+
+      <!-- ==================== 3. NINTENDO SWITCH HOME MENU ==================== -->
+      <section id="screen-home" class="sw-home is-hidden" aria-label="Switch 风格游戏主界面">
+        <!-- Top Status Bar (Profile Avatar | Clock + Wi-Fi + Battery) -->
+        <header class="sw-topbar">
+          <button id="btn-profile" type="button" class="sw-profile-btn" aria-label="账号与锁定状态">
+            <span class="sw-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path
+                  fill="currentColor"
+                  d="M12 12a4.2 4.2 0 1 0-4.2-4.2A4.2 4.2 0 0 0 12 12Zm0 2.2c-3.5 0-7 1.75-7 4.4V20h14v-1.4c0-2.65-3.5-4.4-7-4.4Z"
+                />
+              </svg>
+            </span>
+            <span class="sw-online-dot" aria-hidden="true"></span>
+            <span class="sw-profile-name">试玩账号</span>
+          </button>
+
+          <div class="sw-status-right">
+            <span id="sw-clock" class="sw-clock">10:00</span>
+            <svg class="sw-status-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 18.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Zm-4.3-2.9 1.5 1.5a4.5 4.5 0 0 1 5.6 0l1.5-1.5a6.6 6.6 0 0 0-8.6 0Zm-3.1-3.1 1.5 1.5a8.8 8.8 0 0 1 11.8 0l1.5-1.5a11 11 0 0 0-14.8 0ZM1.5 9.1 3 10.6a13.2 13.2 0 0 1 18 0l1.5-1.5a15.3 15.3 0 0 0-21 0Z"
+              />
+            </svg>
+            <div class="sw-battery" aria-hidden="true">
+              <span class="sw-battery-pct">100%</span>
+              <span class="sw-battery-icon"><span class="sw-battery-fill"></span></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Center Stage: Active Floating Title + Horizontal Square Game Rail -->
+        <main class="sw-stage">
+          <!-- Floating title above focused tile (iconic Switch look!) -->
+          <div class="sw-active-banner">
+            <div id="sw-active-title" class="sw-active-title">六边形接水管</div>
+            <div id="sw-active-meta" class="sw-active-meta">参赛 H5 · 135 KB · 5章40关</div>
+          </div>
+
+          <!-- Horizontal Tall Box-Art Rail (Maximized Stage!) -->
+          <div class="sw-rail-shell">
+            <button id="btn-rail-prev" type="button" class="sw-rail-arrow sw-arrow-prev" aria-label="向左切换">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12l4.6-4.6Z" />
+              </svg>
+            </button>
+
+            <div id="sw-rail" class="sw-rail" role="listbox" aria-label="游戏选择列表"></div>
+
+            <button id="btn-rail-next" type="button" class="sw-rail-arrow sw-arrow-next" aria-label="向右切换">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12l-4.6 4.6Z" />
+              </svg>
+            </button>
+          </div>
+        </main>
+
+        <!-- Bottom Switch Controller Hint Bar (全部 + 详情 + A 启动游戏) -->
+        <footer class="sw-footer">
+          <div class="sw-footer-divider"></div>
+          <div class="sw-footer-inner">
+            <!-- Signature Switch Handheld Silhouette -->
+            <div class="sw-console-icon" aria-hidden="true">
+              <span class="con-jc-l"></span>
+              <span class="con-scr"></span>
+              <span class="con-jc-r"></span>
+            </div>
+
+            <div class="sw-footer-prompts">
+              <button id="btn-foot-all" type="button" class="sw-prompt-btn" aria-label="全部游戏">
+                <span class="prompt-glyph prompt-grid" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="12" height="12">
+                    <path fill="currentColor" d="M2 2h5v5H2V2Zm7 0h5v5H9V2ZM2 9h5v5H2V9Zm7 0h5v5H9V9Z" />
+                  </svg>
+                </span>
+                <span>全部</span>
+              </button>
+              <button id="btn-foot-info" type="button" class="sw-prompt-btn" aria-label="作品详情">
+                <span class="prompt-glyph">+</span>
+                <span>详情</span>
+              </button>
+              <button id="btn-foot-launch" type="button" class="sw-prompt-btn sw-prompt-launch">
+                <span class="prompt-glyph prompt-a">A</span>
+                <span id="btn-foot-launch-label">启动游戏</span>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ==================== MODAL: GAME DETAIL SHEET ==================== -->
+      <div id="modal-detail" class="sw-modal-bg is-hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <div class="sw-modal-card">
+          <div class="detail-poster-wrap">
+            <img id="detail-poster" class="detail-poster" src="" alt="作品宣传图" />
+            <button type="button" class="sw-modal-x" data-close-modal aria-label="关闭详情">✕</button>
+          </div>
+          <div class="detail-body">
+            <div class="detail-head">
+              <h2 id="detail-title" class="detail-title"></h2>
+              <span id="detail-ver" class="detail-ver"></span>
+            </div>
+            <p id="detail-desc" class="detail-desc"></p>
+            <div id="detail-tags" class="detail-tags"></div>
+            <div id="detail-meta" class="detail-meta"></div>
+            <div class="detail-actions">
+              <button type="button" class="sw-btn-ghost" data-close-modal>返回主界面</button>
+              <button id="btn-detail-launch" type="button" class="sw-btn-primary">
+                <span class="btn-a-badge" aria-hidden="true">A</span>
+                <span>启动游戏</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: ALL SOFTWARE GRID ==================== -->
+      <div id="modal-all" class="sw-modal-bg is-hidden" role="dialog" aria-modal="true" aria-labelledby="all-title">
+        <div class="sw-modal-card sw-modal-wide">
+          <div class="sw-modal-header">
+            <h2 id="all-title" class="sw-modal-title">全部软件</h2>
+            <button type="button" class="sw-modal-x-inline" data-close-modal aria-label="关闭全部软件">✕</button>
+          </div>
+          <div id="all-grid" class="sw-all-grid"></div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: ACCOUNT / SYSTEM SETTINGS ==================== -->
+      <div id="modal-lock-confirm" class="sw-modal-bg is-hidden" role="dialog" aria-modal="true" aria-labelledby="lock-confirm-title">
+        <div class="sw-modal-card sw-modal-compact">
+          <div class="sw-modal-header">
+            <h2 id="lock-confirm-title" class="sw-modal-title">展厅设置与锁定</h2>
+            <button type="button" class="sw-modal-x-inline" data-close-modal aria-label="关闭">✕</button>
+          </div>
+          <div class="sys-setting-list">
+            <button id="btn-sys-theme" type="button" class="sys-setting-row">
+              <span>主机主题</span>
+              <strong id="sys-theme-val">基本黑</strong>
+            </button>
+            <button id="btn-sys-sfx" type="button" class="sys-setting-row">
+              <span>切换音效</span>
+              <strong id="sys-sfx-val">已开启</strong>
+            </button>
+          </div>
+          <p class="confirm-text">点击下方按钮可清除本设备自动登录状态并重新锁定展厅。</p>
+          <div class="detail-actions">
+            <button type="button" class="sw-btn-ghost" data-close-modal>关闭</button>
+            <button id="btn-confirm-lock" type="button" class="sw-btn-danger">锁定退出</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Launch Transition Flash Curtain -->
+      <div id="launch-curtain" class="launch-curtain is-hidden" aria-hidden="true"></div>
+    </div>
+
+    <script defer src="./app.js"></script>
+  </body>
+</html>
